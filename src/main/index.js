@@ -1,4 +1,5 @@
 const path = require('node:path');
+const { execSync } = require('node:child_process');
 const {
   app,
   BrowserWindow,
@@ -20,10 +21,48 @@ if (require('electron-squirrel-startup')) {
   app.quit();
 }
 
+/**
+ * update-electron-app uses autoUpdater; on macOS that requires a Developer ID–signed
+ * app bundle. Unsigned / ad-hoc builds throw "Could not get code signature" at startup.
+ */
+function shouldEnableAutoUpdater() {
+  if (process.env.AWSAML_SKIP_AUTO_UPDATE === '1') {
+    return false;
+  }
+  if (process.platform !== 'darwin') {
+    return true;
+  }
+  try {
+    const exe = app.getPath('exe');
+    const appBundle = path.resolve(path.dirname(exe), '..', '..');
+    const out = execSync(`codesign -dv "${appBundle}" 2>&1`, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 1024 * 1024,
+    });
+    if (/\bSignature=adhoc\b/i.test(out)) {
+      return false;
+    }
+    return /\bAuthority=Developer ID Application:/.test(out);
+  } catch {
+    return false;
+  }
+}
+
 // Bootstrap the updater
-if (app.isPackaged) {
-  const { updateElectronApp } = require('update-electron-app');
-  updateElectronApp();
+const enableAutoUpdater = app.isPackaged && shouldEnableAutoUpdater();
+if (enableAutoUpdater) {
+  try {
+    const { updateElectronApp } = require('update-electron-app');
+    updateElectronApp({ logger: log });
+  } catch (err) {
+    log.warn('Auto-updater failed to initialize', err);
+  }
+} else if (app.isPackaged && process.platform === 'darwin') {
+  const reason = process.env.AWSAML_SKIP_AUTO_UPDATE === '1'
+    ? 'AWSAML_SKIP_AUTO_UPDATE=1 is set.'
+    : 'this build is not Developer ID signed (unsigned GitHub zip / ad-hoc builds cannot use autoUpdater).';
+  log.info(`Auto-updater disabled: ${reason}`);
 }
 
 const isPlainObject = (value) => Object.prototype.toString.call(value) === '[object Object]';
