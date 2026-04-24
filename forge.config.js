@@ -83,17 +83,21 @@ const config = {
     },
   },
   // makers create the final distributable files (e.g., .exe, .dmg).
+  // Squirrel (Setup.exe) uses electron-winstaller, which requires Mono+Wine on macOS/Linux.
+  // Build installers on Windows, or set AWSAML_FORCE_SQUIRREL=1 if you have Wine+Mono.
   makers: [
-    {
-      name: '@electron-forge/maker-squirrel',
-      config: {
-        authors: awsaml.contributors.join(', '),
-        setupIcon: path.join(__dirname, 'images', 'icon.ico'),
-      },
-    },
+    ...((process.platform === 'win32' || process.env.AWSAML_FORCE_SQUIRREL === '1')
+      ? [{
+        name: '@electron-forge/maker-squirrel',
+        config: {
+          authors: awsaml.contributors.join(', '),
+          setupIcon: path.join(__dirname, 'images', 'icon.ico'),
+        },
+      }]
+      : []),
     {
       name: '@electron-forge/maker-zip',
-      platforms: ['darwin'],
+      platforms: ['darwin', 'win32'],
     },
     {
       name: '@electron-forge/maker-deb',
