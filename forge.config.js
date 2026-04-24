@@ -126,7 +126,9 @@ const config = {
   ],
 };
 
-// This section for macOS code signing remains unchanged and is a best practice.
+// macOS signing: CI / release uses Developer ID + notarization. Local and unsigned
+// GitHub zip builds use ad-hoc signing so Gatekeeper does not report the app as
+// "damaged" (unsigned bundles often fail verification that way).
 if (process.env.BUILD_NUMBER && process.env.BUILD_NUMBER !== '') {
   config.packagerConfig.osxSign = {};
   config.packagerConfig.osxNotarize = {
@@ -134,6 +136,10 @@ if (process.env.BUILD_NUMBER && process.env.BUILD_NUMBER !== '') {
     appleId: process.env.NOTARIZE_CREDS_USR,
     appleIdPassword: process.env.NOTARIZE_CREDS_PSW,
     teamId: process.env.MAC_TEAM_ID,
+  };
+} else {
+  config.packagerConfig.osxSign = {
+    identity: '-',
   };
 }
 
