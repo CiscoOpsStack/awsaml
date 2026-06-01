@@ -274,6 +274,23 @@ brew install --cask awsaml.rb
 There might be an error and warning prompt but it should start succesfully downloading right after
 When download is succesfully installed, a `awsaml was successfully installed!` prompt is displayed
 
+## Notes When Building locally: 
+macOS:
+These builds are ad hoc signed, not Developer ID + notarized, so after downloading from GitHub, macOS may still block or show a “damaged” style warning. That’s usually Gatekeeper + quarantine, not a corrupt file.
+
+To mitigate this run this command:
+```
+xattr -dr com.apple.quarantine /path/to/Awsaml.app
+```
+
+If you still get errors like "this app is damaged" or "unable to verify publisher" try
+building from source instead:
+
+```
+yarn install
+yarn build
+```
+
 ## License
 
 Awsaml is licensed under a MIT License. See the "LICENSE.md" file for more
