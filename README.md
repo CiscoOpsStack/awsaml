@@ -222,6 +222,25 @@ will prompt you for a SAML metadata URL. Enter the URL you saved in step 1. If
 the URL's valid, it will prompt you to log in to your identity provider. If the
 login's successful, you'll see temporary AWS credentials in the UI.
 
+#### Finding the metadata URL for an existing Okta integration
+
+If the integration is already configured, open its SAML identity provider in
+AWS IAM and locate the **SSO service location**. For an Okta application, it
+typically follows this pattern:
+
+```
+https://<okta-domain>/app/<application-name>/<app-id>/sso/saml
+```
+
+Remove the `<application-name>/` path segment and append `/metadata`:
+
+```
+https://<okta-domain>/app/<app-id>/sso/saml/metadata
+```
+
+Retrieve the current value from IAM instead of reusing a URL from another
+account or an older configuration.
+
 ## Building
 
 Awsaml is built using [Node][] and [Yarn 3][], so
